@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\Customer;
 
 class CustomerController extends Controller
@@ -36,12 +37,14 @@ class CustomerController extends Controller
     // Save Customer
     public function store(Request $request)
     {
+        $userId = $request->user()->id;
+
         $request->validate([
             'customer_name' => 'required|min:3|max:100',
-            'email' => 'required|email|unique:customers,email',
+            'email' => ['required', 'email', Rule::unique('customers', 'email')->where('user_id', $userId)],
             'phone' => 'required|digits:10',
             'address' => 'required|min:5',
-            'gst_number' => 'required|size:15|unique:customers,gst_number',
+            'gst_number' => ['required', 'size:15', Rule::unique('customers', 'gst_number')->where('user_id', $userId)],
         ]);
 
         Customer::create([
@@ -68,13 +71,14 @@ class CustomerController extends Controller
     public function update(Request $request, $id)
     {
         $customer = Customer::findOrFail($id);
+        $userId = $request->user()->id;
 
         $request->validate([
             'customer_name' => 'required|min:3|max:100',
-            'email' => 'required|email|unique:customers,email,' . $id,
+            'email' => ['required', 'email', Rule::unique('customers', 'email')->ignore($customer->id)->where('user_id', $userId)],
             'phone' => 'required|digits:10',
             'address' => 'required|min:5',
-            'gst_number' => 'required|size:15|unique:customers,gst_number,' . $id,
+            'gst_number' => ['required', 'size:15', Rule::unique('customers', 'gst_number')->ignore($customer->id)->where('user_id', $userId)],
         ]);
 
         $customer->update([
