@@ -51,8 +51,8 @@
             "@php artisan test"
         ],
         "vercel": [
-            "pnpm install --frozen-lockfile",
-            "pnpm run build"
+            "node node_modules/vite/bin/vite.js build",
+            "node scripts/prepare-static.mjs"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",

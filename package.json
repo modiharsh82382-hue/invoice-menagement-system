@@ -2,6 +2,7 @@
     "$schema": "https://www.schemastore.org/package.json",
     "private": true,
     "type": "module",
+    "packageManager": "pnpm@10.34.3",
     "scripts": {
         "build": "vite build",
         "build:vercel": "vite build && node scripts/prepare-static.mjs",
