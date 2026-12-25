@@ -4,6 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
+        "build:vercel": "vite build && node scripts/prepare-static.mjs",
         "dev": "vite"
     },
     "devDependencies": {

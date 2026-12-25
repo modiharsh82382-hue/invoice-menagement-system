@@ -1,0 +1,8 @@
+/.git
+/node_modules
+/vendor
+/tests
+/public/build
+/public/hot
+/storage/logs
+/.env*

@@ -17,10 +17,15 @@ class DashboardController extends Controller
         $previousMonth = $month->copy()->subMonth();
         $lastMonthSales = Invoice::where('status', 'Paid')->whereBetween('invoice_date', [$previousMonth->toDateString(), $previousMonth->copy()->endOfMonth()->toDateString()])->sum('total_amount');
         $revenueGrowth = $lastMonthSales > 0 ? round((($currentMonthSales - $lastMonthSales) / $lastMonthSales) * 100, 1) : ($currentMonthSales > 0 ? 100 : 0);
+        $monthExpression = match (DB::connection()->getDriverName()) {
+            'pgsql' => "TO_CHAR(invoice_date, 'YYYY-MM')",
+            'sqlite' => "strftime('%Y-%m', invoice_date)",
+            default => "DATE_FORMAT(invoice_date, '%Y-%m')",
+        };
         $monthlyData = Invoice::where('status', 'Paid')
             ->where('invoice_date', '>=', now()->startOfMonth()->subMonths(5)->toDateString())
-            ->selectRaw("DATE_FORMAT(invoice_date, '%Y-%m') as month_key, SUM(total_amount) as revenue")
-            ->groupByRaw("DATE_FORMAT(invoice_date, '%Y-%m')")
+            ->selectRaw("{$monthExpression} as month_key, SUM(total_amount) as revenue")
+            ->groupByRaw($monthExpression)
             ->pluck('revenue', 'month_key');
         $months = collect(range(5, 0))->map(fn ($offset) => now()->startOfMonth()->subMonths($offset));
 
