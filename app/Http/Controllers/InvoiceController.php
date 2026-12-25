@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use App\Models\Invoice;
 use App\Models\Customer;
 
@@ -13,12 +14,15 @@ class InvoiceController extends Controller
     {
         $search = $request->search;
 
-        $invoices = Invoice::when($search, function ($query) use ($search) {
-            $query->where('invoice_number', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%");
-        })
-        ->orderBy('id', 'desc')
-        ->get();
+        $invoices = Invoice::query()
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('invoice_number', 'like', "%{$search}%")
+                      ->orWhere('customer_name', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('id', 'desc')
+            ->get();
 
         return view('invoices.index', compact('invoices'));
     }
@@ -44,8 +48,10 @@ class InvoiceController extends Controller
     // 3. Save Invoice with Validation
     public function store(Request $request)
     {
+        $userId = $request->user()->id;
+
         $request->validate([
-            'invoice_number' => 'required|unique:invoices,invoice_number',
+            'invoice_number' => ['required', Rule::unique('invoices', 'invoice_number')->where('user_id', $userId)],
             'customer_name'  => 'required',
             'invoice_date'   => 'required|date',
             'total_amount'   => 'required|numeric|min:1',
@@ -85,9 +91,10 @@ class InvoiceController extends Controller
     public function update(Request $request, $id)
     {
         $invoice = Invoice::findOrFail($id);
+        $userId = $request->user()->id;
 
         $request->validate([
-            'invoice_number' => 'required|unique:invoices,invoice_number,' . $invoice->id,
+            'invoice_number' => ['required', Rule::unique('invoices', 'invoice_number')->ignore($invoice->id)->where('user_id', $userId)],
             'customer_name'  => 'required',
             'invoice_date'   => 'required|date',
             'total_amount'   => 'required|numeric|min:1',
@@ -113,7 +120,8 @@ class InvoiceController extends Controller
     // 6. Delete Invoice
     public function destroy($id)
     {
-        Invoice::destroy($id);
+        $invoice = Invoice::findOrFail($id);
+        $invoice->delete();
 
         return redirect()->route('invoices.index')
             ->with('success', 'Invoice Deleted Successfully.');

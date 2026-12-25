@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -35,9 +36,11 @@ class ProductController extends Controller
     // Save Product
     public function store(Request $request)
     {
+        $userId = $request->user()->id;
+
         $validated = $request->validate([
             'product_name'   => 'required|string|min:2|max:150',
-            'sku'            => 'required|string|max:50|unique:products,sku',
+            'sku'            => ['required', 'string', 'max:50', Rule::unique('products', 'sku')->where('user_id', $userId)],
             'category'       => 'required|string|max:100',
             'price'          => 'required|numeric|min:0',
             'stock_quantity' => 'required|integer|min:0',
@@ -62,10 +65,11 @@ class ProductController extends Controller
     public function update(Request $request, $id)
     {
         $product = Product::findOrFail($id);
+        $userId = $request->user()->id;
 
         $validated = $request->validate([
             'product_name'   => 'required|string|min:2|max:150',
-            'sku'            => 'required|string|max:50|unique:products,sku,' . $product->id,
+            'sku'            => ['required', 'string', 'max:50', Rule::unique('products', 'sku')->ignore($product->id)->where('user_id', $userId)],
             'category'       => 'required|string|max:100',
             'price'          => 'required|numeric|min:0',
             'stock_quantity' => 'required|integer|min:0',
